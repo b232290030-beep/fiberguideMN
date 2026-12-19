@@ -1,0 +1,36 @@
+workflows:
+  ios-sideload:
+    name: FiberGuide MN - iPhone IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Prepare iOS source
+        script: |
+          set -eu
+          if [ -f FiberGuide-source.zip ]; then unzip -oq FiberGuide-source.zip; fi
+          test -f pubspec.yaml
+          python3 ci/prepare_ios.py
+          flutter pub get
+      - name: Run Flutter tests
+        script: flutter test --no-pub
+      - name: Build unsigned iPhone app
+        script: |
+          set -eu
+          flutter build ios --release --no-codesign --no-pub --dart-define-from-file=ios-config.json
+      - name: Package and verify Sideloadly IPA
+        script: |
+          set -eu
+          cd build/ios
+          mkdir -p Payload
+          ditto iphoneos/Runner.app Payload/Runner.app
+          plutil -lint Payload/Runner.app/Info.plist
+          lipo -verify_arch arm64 Payload/Runner.app/Runner
+          test -f Payload/Runner.app/Frameworks/App.framework/App
+          /usr/bin/zip -qry FiberGuide-MN.ipa Payload
+          unzip -tq FiberGuide-MN.ipa
+    artifacts:
+      - build/ios/FiberGuide-MN.ipa
