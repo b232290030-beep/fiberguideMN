@@ -4,6 +4,8 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
+      groups:
+        - ios_config
       flutter: stable
       xcode: latest
       cocoapods: default
@@ -13,6 +15,7 @@ workflows:
           set -eu
           if [ -f FiberGuide-source.zip ]; then unzip -oq FiberGuide-source.zip; fi
           test -f pubspec.yaml
+          test -n "$IOS_FIREBASE_PLIST_BASE64"
           python3 ci/prepare_ios.py
           flutter pub get
       - name: Run Flutter tests
